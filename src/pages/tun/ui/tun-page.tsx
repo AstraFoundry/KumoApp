@@ -1,11 +1,9 @@
 import { CheckCircle2Icon, ShieldIcon } from "lucide-react";
-import { useState } from "react";
 import { useStatus } from "@/entities/status";
 import { useCoreSettings } from "@/features/edit-core-settings";
-import { TunSwitch } from "@/features/toggle-tun";
-import { Settings, type TUNSettings } from "@/shared/api/mygo";
+import { TunSwitch, useGrantTun } from "@/features/toggle-tun";
+import type { TUNSettings } from "@/shared/api/mygo";
 import { t } from "@/shared/i18n";
-import { errorMessage } from "@/shared/lib/errors";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { ApplyBar } from "@/shared/ui/apply-bar";
 import { Button } from "@/shared/ui/button";
@@ -16,29 +14,17 @@ import { OptionSelect } from "@/shared/ui/option-select";
 import { PageBody, Section } from "@/shared/ui/page-body";
 import { SettingRow, SettingsGroup } from "@/shared/ui/settings";
 import { Switch } from "@/shared/ui/switch";
-import { toastManager } from "@/shared/ui/toast";
 import { PageHeader } from "@/widgets/page-header";
 
 export function TunPage() {
   const status = useStatus();
   const form = useCoreSettings();
-  const [granting, setGranting] = useState(false);
+  const { grant, granting } = useGrantTun();
   const tun = form.draft?.tun;
   const permission = form.stored?.tunPermission;
   const set = (patch: Partial<TUNSettings>) => form.edit((d) => ({ ...d, tun: { ...d.tun, ...patch } }));
 
-  async function grant() {
-    setGranting(true);
-    try {
-      await Settings.grantTUN();
-      await form.reload();
-      toastManager.add({ title: t.tunGranted(), type: "success" });
-    } catch (err) {
-      toastManager.add({ title: t.tunGrantFailed(), description: errorMessage(err), type: "error" });
-    } finally {
-      setGranting(false);
-    }
-  }
+  const running = status?.state === "running";
 
   return (
     <>
@@ -55,17 +41,17 @@ export function TunPage() {
             <Alert variant="info">
               <ShieldIcon aria-hidden="true" />
               <AlertTitle>{t.tunPermissionNeeded()}</AlertTitle>
-              <AlertDescription>{t.tunPermissionHint()}</AlertDescription>
+              <AlertDescription>{granting ? t.tunGranting() : running ? t.tunPermissionRestartHint() : t.tunPermissionHint()}</AlertDescription>
               <AlertAction>
-                <Button disabled={status?.state === "running"} loading={granting} onClick={grant} size="sm">
-                  {t.tunGrant()}
+                <Button loading={granting} onClick={() => grant({ onSettled: form.reload })} size="sm">
+                  {running ? t.tunGrantRestart() : t.tunGrant()}
                 </Button>
               </AlertAction>
             </Alert>
           ))}
         <SettingsGroup>
           <SettingRow description={t.heroTunDetail()} htmlFor="tun-switch" label={t.tunUse()}>
-            <TunSwitch id="tun-switch" />
+            <TunSwitch id="tun-switch" onPermissionChange={form.reload} />
           </SettingRow>
         </SettingsGroup>
         {tun && (

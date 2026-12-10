@@ -522,10 +522,6 @@ export interface Messages {
    */
   tunFailed(): string;
   /**
-   * `Open TUN settings`
-   */
-  tunOpenSettings(): string;
-  /**
    * `Close`
    */
   close(): string;
@@ -2038,9 +2034,17 @@ export interface Messages {
    */
   tunGrantFailed(): string;
   /**
+   * `Grant & restart…`
+   */
+  tunGrantRestart(): string;
+  /**
    * `Mihomo can create TUN devices`
    */
   tunGranted(): string;
+  /**
+   * `Waiting for your password…`
+   */
+  tunGranting(): string;
   /**
    * `DNS hijack`
    */
@@ -2066,6 +2070,10 @@ export interface Messages {
    */
   tunPermissionOK(): string;
   /**
+   * `TUN needs Mihomo to run with administrator rights. Kumo will restart Mihomo and ask for your password once.`
+   */
+  tunPermissionRestartHint(): string;
+  /**
    * `Stack`
    */
   tunStack(): string;
@@ -2081,6 +2089,10 @@ export interface Messages {
    * `Stops leaks around the TUN device.`
    */
   tunStrictHint(): string;
+  /**
+   * `Try again`
+   */
+  tunTryAgain(): string;
   /**
    * `Use TUN`
    */
@@ -2228,7 +2240,6 @@ const catalog = createCatalog<Messages>({
     "trafficTitle": [],
     "trafficTotal": ["total"],
     "tunFailed": [],
-    "tunOpenSettings": [],
     "close": [],
     "delete": [],
     "edit": [],
@@ -2607,17 +2618,21 @@ const catalog = createCatalog<Messages>({
     "tunExcludeHint": [],
     "tunGrant": [],
     "tunGrantFailed": [],
+    "tunGrantRestart": [],
     "tunGranted": [],
+    "tunGranting": [],
     "tunHijack": [],
     "tunHijackHint": [],
     "tunPermissionHint": [],
     "tunPermissionMethod": ["method"],
     "tunPermissionNeeded": [],
     "tunPermissionOK": [],
+    "tunPermissionRestartHint": [],
     "tunStack": [],
     "tunStackMipsHint": [],
     "tunStrict": [],
     "tunStrictHint": [],
+    "tunTryAgain": [],
     "tunUse": [],
     "notifyUpdateTitle": ["version"],
   },
@@ -2752,7 +2767,6 @@ const catalog = createCatalog<Messages>({
       "trafficTitle": "Traffic",
       "trafficTotal": "{total} total",
       "tunFailed": "TUN did not change",
-      "tunOpenSettings": "Open TUN settings",
       "close": "Close",
       "delete": "Delete",
       "edit": "Edit",
@@ -3131,17 +3145,21 @@ const catalog = createCatalog<Messages>({
       "tunExcludeHint": "Networks that bypass the TUN device.",
       "tunGrant": "Grant…",
       "tunGrantFailed": "Couldn't grant permission",
+      "tunGrantRestart": "Grant & restart…",
       "tunGranted": "Mihomo can create TUN devices",
+      "tunGranting": "Waiting for your password…",
       "tunHijack": "DNS hijack",
       "tunHijackHint": "DNS queries to these addresses go to the core.",
       "tunPermissionHint": "TUN needs Mihomo to run with administrator rights. Kumo asks once for your password.",
       "tunPermissionMethod": "Granted via {method}",
       "tunPermissionNeeded": "Permission needed",
       "tunPermissionOK": "Mihomo has permission",
+      "tunPermissionRestartHint": "TUN needs Mihomo to run with administrator rights. Kumo will restart Mihomo and ask for your password once.",
       "tunStack": "Stack",
       "tunStackMipsHint": "Needs Mihomo 1.19.32 or later.",
       "tunStrict": "Strict route",
       "tunStrictHint": "Stops leaks around the TUN device.",
+      "tunTryAgain": "Try again",
       "tunUse": "Use TUN",
       "notifyUpdateTitle": "Kumo {version} is available",
     },
@@ -3275,7 +3293,6 @@ const catalog = createCatalog<Messages>({
       "trafficTitle": "流量",
       "trafficTotal": "共 {total}",
       "tunFailed": "TUN 未能切换",
-      "tunOpenSettings": "打开 TUN 设置",
       "close": "关闭",
       "delete": "删除",
       "edit": "编辑",
@@ -3654,17 +3671,21 @@ const catalog = createCatalog<Messages>({
       "tunExcludeHint": "绕过 TUN 设备的网段。",
       "tunGrant": "授权…",
       "tunGrantFailed": "无法授权",
+      "tunGrantRestart": "授权并重启…",
       "tunGranted": "Mihomo 已可创建 TUN 设备",
+      "tunGranting": "正在等待输入密码…",
       "tunHijack": "DNS 劫持",
       "tunHijackHint": "发往这些地址的 DNS 查询交给内核处理。",
       "tunPermissionHint": "TUN 需要 Mihomo 以管理员权限运行。Kumo 只会请求一次密码。",
       "tunPermissionMethod": "已通过 {method} 授权",
       "tunPermissionNeeded": "需要权限",
       "tunPermissionOK": "Mihomo 已获授权",
+      "tunPermissionRestartHint": "TUN 需要 Mihomo 以管理员权限运行。Kumo 会重启 Mihomo 并只请求一次密码。",
       "tunStack": "协议栈",
       "tunStackMipsHint": "需要 Mihomo 1.19.32 或更高版本。",
       "tunStrict": "严格路由",
       "tunStrictHint": "防止流量绕过 TUN 设备泄漏。",
+      "tunTryAgain": "重试",
       "tunUse": "使用 TUN",
       "notifyUpdateTitle": "Kumo {version} 已发布",
     },

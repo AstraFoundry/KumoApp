@@ -44,6 +44,14 @@ helper service, Kumo grants that once, to the core binary:
 The TUN page shows whether the core has permission (root, setuid or
 capability) and offers *Grant…*. A replaced core binary needs a new grant.
 
+A running core only picks the permission up when it starts, so
+`SettingsService.GrantTUN` stops Kumo's own core, asks for the password and
+starts the core again, whether or not the permission was granted. While the
+core runs the button reads *Grant & restart…*. Turning TUN on without
+permission runs the same grant and turns TUN on in that one restart. The
+desktop app and `kumo tun grant` share this path. The password prompt is
+behind `Dependencies.TUN`, so the lifecycle simulations replace it.
+
 ## Other Integration
 
 - **CLI link**: `/usr/local/bin/kumo` (macOS, administrator prompt when

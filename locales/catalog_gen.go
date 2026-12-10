@@ -1336,16 +1336,6 @@ func (msgs Messages) TunFailed() string {
 	return Catalog.Format(msgs.locale, "tunFailed", nil)
 }
 
-// TunOpenSettings says "Open TUN settings"
-// in the language the app shows.
-func TunOpenSettings() string { return In(i18n.Locale()).TunOpenSettings() }
-
-// TunOpenSettings says "Open TUN settings"
-// in the language of msgs.
-func (msgs Messages) TunOpenSettings() string {
-	return Catalog.Format(msgs.locale, "tunOpenSettings", nil)
-}
-
 // Close says "Close"
 // in the language the app shows.
 func Close() string { return In(i18n.Locale()).Close() }
@@ -5130,6 +5120,16 @@ func (msgs Messages) TunGrantFailed() string {
 	return Catalog.Format(msgs.locale, "tunGrantFailed", nil)
 }
 
+// TunGrantRestart says "Grant & restart…"
+// in the language the app shows.
+func TunGrantRestart() string { return In(i18n.Locale()).TunGrantRestart() }
+
+// TunGrantRestart says "Grant & restart…"
+// in the language of msgs.
+func (msgs Messages) TunGrantRestart() string {
+	return Catalog.Format(msgs.locale, "tunGrantRestart", nil)
+}
+
 // TunGranted says "Mihomo can create TUN devices"
 // in the language the app shows.
 func TunGranted() string { return In(i18n.Locale()).TunGranted() }
@@ -5138,6 +5138,16 @@ func TunGranted() string { return In(i18n.Locale()).TunGranted() }
 // in the language of msgs.
 func (msgs Messages) TunGranted() string {
 	return Catalog.Format(msgs.locale, "tunGranted", nil)
+}
+
+// TunGranting says "Waiting for your password…"
+// in the language the app shows.
+func TunGranting() string { return In(i18n.Locale()).TunGranting() }
+
+// TunGranting says "Waiting for your password…"
+// in the language of msgs.
+func (msgs Messages) TunGranting() string {
+	return Catalog.Format(msgs.locale, "tunGranting", nil)
 }
 
 // TunHijack says "DNS hijack"
@@ -5200,6 +5210,16 @@ func (msgs Messages) TunPermissionOK() string {
 	return Catalog.Format(msgs.locale, "tunPermissionOK", nil)
 }
 
+// TunPermissionRestartHint says "TUN needs Mihomo to run with administrator rights. Kumo will restart Mihomo and ask for your password once."
+// in the language the app shows.
+func TunPermissionRestartHint() string { return In(i18n.Locale()).TunPermissionRestartHint() }
+
+// TunPermissionRestartHint says "TUN needs Mihomo to run with administrator rights. Kumo will restart Mihomo and ask for your password once."
+// in the language of msgs.
+func (msgs Messages) TunPermissionRestartHint() string {
+	return Catalog.Format(msgs.locale, "tunPermissionRestartHint", nil)
+}
+
 // TunStack says "Stack"
 // in the language the app shows.
 func TunStack() string { return In(i18n.Locale()).TunStack() }
@@ -5238,6 +5258,16 @@ func TunStrictHint() string { return In(i18n.Locale()).TunStrictHint() }
 // in the language of msgs.
 func (msgs Messages) TunStrictHint() string {
 	return Catalog.Format(msgs.locale, "tunStrictHint", nil)
+}
+
+// TunTryAgain says "Try again"
+// in the language the app shows.
+func TunTryAgain() string { return In(i18n.Locale()).TunTryAgain() }
+
+// TunTryAgain says "Try again"
+// in the language of msgs.
+func (msgs Messages) TunTryAgain() string {
+	return Catalog.Format(msgs.locale, "tunTryAgain", nil)
 }
 
 // TunUse says "Use TUN"

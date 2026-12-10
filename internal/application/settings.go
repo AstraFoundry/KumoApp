@@ -8,7 +8,6 @@ import (
 
 	"github.com/AstraFoundry/KumoApp/internal/domain/core"
 	"github.com/AstraFoundry/KumoApp/internal/infrastructure/mihomo"
-	"github.com/AstraFoundry/KumoApp/internal/infrastructure/process"
 )
 
 // SettingsService changes how the core runs.
@@ -47,7 +46,7 @@ func (s *SettingsService) Get() (CoreSettings, error) {
 	return CoreSettings{
 		Mode: rt.Mode, Settings: rt.Settings, ControllerHost: rt.Endpoint.Host, ControllerPort: rt.Endpoint.Port,
 		HasSecret: rt.Endpoint.Secret != "", CorePath: selected, Candidates: candidates,
-		TUNPermission: tunPermission(selected),
+		TUNPermission: s.deps.TUN.Permission(selected),
 	}, nil
 }
 
@@ -127,7 +126,7 @@ func (s *SettingsService) requireTUN() error {
 		return err
 	}
 	if !settings.TUNPermission.Granted {
-		return errors.New("TUN needs permission to create a network interface: grant it in TUN settings first")
+		return errors.New("TUN needs permission to create a network interface: grant it in TUN settings or with `kumo tun grant` first")
 	}
 	return nil
 }
@@ -181,8 +180,12 @@ func (s *SettingsService) InstallCore(ctx context.Context) (mihomo.Installed, er
 	return installed, s.SetCorePath(installed.Path)
 }
 
-// GrantTUN asks the system for the permission TUN needs.
-func (s *SettingsService) GrantTUN(ctx context.Context) (TUNPermission, error) {
+// GrantTUN asks the system for the permission TUN needs. A running core
+// only picks the permission up when it starts, so Kumo stops its core,
+// asks, and starts it again whether or not the permission was granted.
+// With enable, TUN is turned on once the permission is in place, in the
+// same restart.
+func (s *SettingsService) GrantTUN(ctx context.Context, enable bool) (TUNPermission, error) {
 	settings, err := s.Get()
 	if err != nil {
 		return TUNPermission{}, err
@@ -190,12 +193,32 @@ func (s *SettingsService) GrantTUN(ctx context.Context) (TUNPermission, error) {
 	if settings.CorePath == "" {
 		return TUNPermission{}, core.ErrCoreNotFound
 	}
-	rt, _ := s.deps.Runtime.Load()
-	if rt.State == core.StateRunning && process.IsCore(rt.PID, settings.CorePath) {
-		return TUNPermission{}, errors.New("stop Kumo before granting TUN permission")
+	status, err := s.lifecycle.Status()
+	if err != nil {
+		return settings.TUNPermission, err
 	}
-	if err := grantTUN(ctx, settings.CorePath); err != nil {
-		return tunPermission(settings.CorePath), err
+	restart := status.Running()
+	if restart {
+		if _, err := s.lifecycle.Stop(ctx); err != nil {
+			return settings.TUNPermission, fmt.Errorf("couldn't stop Mihomo to grant TUN permission: %w", err)
+		}
 	}
-	return tunPermission(settings.CorePath), nil
+	grantErr := s.deps.TUN.Grant(ctx, settings.CorePath)
+	permission := s.deps.TUN.Permission(settings.CorePath)
+	if grantErr == nil && enable && permission.Granted {
+		if _, err := s.deps.Runtime.Update(func(rt *core.Runtime) error {
+			rt.Settings.TUN.Enabled = true
+			return nil
+		}); err != nil {
+			grantErr = err
+		}
+	}
+	if restart {
+		if _, err := s.lifecycle.Start(ctx, StartOptions{}); err != nil {
+			return permission, errors.Join(grantErr, fmt.Errorf("mihomo could not start again: %w", err))
+		}
+	} else {
+		_, _ = s.lifecycle.Refresh()
+	}
+	return permission, grantErr
 }

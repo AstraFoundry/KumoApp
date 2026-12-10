@@ -921,9 +921,12 @@ export const Settings = {
   get(): Promise<CoreSettings> {
     return call("Settings.Get");
   },
-  /** GrantTUN asks for the permission TUN needs. */
-  grantTUN(): Promise<TUNPermission> {
-    return call("Settings.GrantTUN");
+  /**
+   * GrantTUN asks for the permission TUN needs, restarting a running core so
+   * it takes effect. With enable, TUN turns on once permission is granted.
+   */
+  grantTUN(enable: boolean): Promise<TUNPermission> {
+    return call("Settings.GrantTUN", enable);
   },
   /** InstallCore downloads the latest Mihomo. */
   installCore(): Promise<Installed> {
