@@ -1,31 +1,32 @@
 import { useState } from "react";
 import { setStatus, useStatus } from "@/entities/status";
 import { Settings } from "@/shared/api/mygo";
-import { routes } from "@/shared/config/routes";
 import { t } from "@/shared/i18n";
 import { errorMessage } from "@/shared/lib/errors";
-import { navigate } from "@/shared/lib/router";
 import { Switch } from "@/shared/ui/switch";
 import { toastManager } from "@/shared/ui/toast";
+import { useGrantTun } from "../model/use-grant-tun";
 
-/** Turns TUN on or off; without permission it points to where to grant it. */
-export function TunSwitch({ id }: { id?: string }) {
+/**
+ * Turns TUN on or off. Without permission, turning it on asks for the
+ * permission first and turns TUN on in the same core restart.
+ */
+export function TunSwitch({ id, onPermissionChange }: { id?: string; onPermissionChange?: () => void | Promise<void> }) {
   const status = useStatus();
+  const { grant } = useGrantTun();
   const [pending, setPending] = useState<boolean>();
   const checked = pending ?? status?.tun ?? false;
 
   async function change(next: boolean) {
     setPending(next);
     try {
+      if (next && !(await Settings.get()).tunPermission.granted) {
+        await grant({ enable: true, onSettled: onPermissionChange });
+        return;
+      }
       setStatus(await Settings.setTUN(next));
     } catch (err) {
-      const message = errorMessage(err);
-      toastManager.add({
-        title: t.tunFailed(),
-        description: message,
-        type: "error",
-        actionProps: message.includes("permission") ? { children: t.tunOpenSettings(), onClick: () => navigate(routes.tun) } : undefined,
-      });
+      toastManager.add({ title: t.tunFailed(), description: errorMessage(err), type: "error" });
     } finally {
       setPending(undefined);
     }

@@ -283,9 +283,10 @@ func (s Settings) SetTUN(ctx context.Context, enabled bool) (application.Status,
 	return s.k.Settings.SetTUN(context.WithoutCancel(ctx), enabled)
 }
 
-// GrantTUN asks for the permission TUN needs.
-func (s Settings) GrantTUN(ctx context.Context) (application.TUNPermission, error) {
-	return s.k.Settings.GrantTUN(ctx)
+// GrantTUN asks for the permission TUN needs, restarting a running core so
+// it takes effect. With enable, TUN turns on once permission is granted.
+func (s Settings) GrantTUN(ctx context.Context, enable bool) (application.TUNPermission, error) {
+	return s.k.Settings.GrantTUN(ctx, enable)
 }
 
 // SetController moves the external controller.

@@ -526,3 +526,84 @@ func TestSimShutdownReleasesEverything(t *testing.T) {
 		t.Fatalf("state after shutdown: %+v", report.Status)
 	}
 }
+
+// fakeTUN stands in for the password prompt. It notes whether the core was
+// alive when the grant ran, since a running core never picks it up.
+type fakeTUN struct {
+	granted   bool
+	fail      error
+	corePID   int
+	coreAlive bool
+}
+
+func (f *fakeTUN) access() TUNAccess {
+	return TUNAccess{
+		Permission: func(string) TUNPermission {
+			if f.granted {
+				return TUNPermission{Granted: true, Method: "setuid"}
+			}
+			return TUNPermission{}
+		},
+		Grant: func(context.Context, string) error {
+			f.coreAlive = f.corePID > 0 && process.Alive(f.corePID)
+			if f.fail != nil {
+				return f.fail
+			}
+			f.granted = true
+			return nil
+		},
+	}
+}
+
+func TestSimGrantTUNRestartsRunningCore(t *testing.T) {
+	s := newSim(t)
+	before := s.start(StartOptions{})
+	tun := &fakeTUN{corePID: before.PID}
+	s.kumo.Settings.deps.TUN = tun.access()
+
+	permission, err := s.kumo.Settings.GrantTUN(context.Background(), false)
+	if err != nil || !permission.Granted {
+		t.Fatalf("grant: %+v %v", permission, err)
+	}
+	if tun.coreAlive {
+		t.Fatal("the grant ran while the core was still running")
+	}
+	after, err := s.kumo.Lifecycle.Status()
+	if err != nil || !after.Running() || after.PID == before.PID {
+		t.Fatalf("core not started again: %+v %v", after, err)
+	}
+}
+
+func TestSimGrantTUNRestartsCoreWhenRefused(t *testing.T) {
+	s := newSim(t)
+	before := s.start(StartOptions{})
+	refused := errors.New("permission was not granted: User canceled.")
+	tun := &fakeTUN{corePID: before.PID, fail: refused}
+	s.kumo.Settings.deps.TUN = tun.access()
+
+	permission, err := s.kumo.Settings.GrantTUN(context.Background(), true)
+	if !errors.Is(err, refused) || permission.Granted {
+		t.Fatalf("want the refusal back: %+v %v", permission, err)
+	}
+	after, err := s.kumo.Lifecycle.Status()
+	if err != nil || !after.Running() {
+		t.Fatalf("core left stopped after a refused grant: %+v %v", after, err)
+	}
+	if rt, _ := s.kumo.deps.Runtime.Load(); rt.Settings.TUN.Enabled {
+		t.Fatal("TUN turned on without permission")
+	}
+}
+
+func TestSimGrantTUNEnablesWhenStopped(t *testing.T) {
+	s := newSim(t)
+	tun := &fakeTUN{}
+	s.kumo.Settings.deps.TUN = tun.access()
+
+	if _, err := s.kumo.Settings.GrantTUN(context.Background(), true); err != nil {
+		t.Fatal(err)
+	}
+	rt, _ := s.kumo.deps.Runtime.Load()
+	if !rt.Settings.TUN.Enabled || rt.State == core.StateRunning {
+		t.Fatalf("want TUN on and the core still stopped: tun=%v state=%s", rt.Settings.TUN.Enabled, rt.State)
+	}
+}

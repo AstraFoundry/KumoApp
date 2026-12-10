@@ -778,12 +778,12 @@ func tunCommand() *Command {
 		}},
 		{Name: "on", Aliases: []string{"enable"}, Summary: "Turn TUN on", Run: toggle(true)},
 		{Name: "off", Aliases: []string{"disable"}, Summary: "Turn TUN off", Run: toggle(false)},
-		{Name: "grant", Summary: "Allow the core to create a TUN interface (asks for a password)", Run: func(e *Env) (Result, error) {
+		{Name: "grant", Summary: "Allow the core to create a TUN interface (asks for a password; restarts a running core)", Run: func(e *Env) (Result, error) {
 			k, err := kumo(e)
 			if err != nil {
 				return Result{}, err
 			}
-			p, err := k.Settings.GrantTUN(e.Ctx)
+			p, err := k.Settings.GrantTUN(e.Ctx, false)
 			return Result{Data: p}, err
 		}},
 	}}

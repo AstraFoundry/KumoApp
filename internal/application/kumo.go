@@ -1,6 +1,7 @@
 package application
 
 import (
+	"context"
 	"time"
 
 	"github.com/AstraFoundry/KumoApp/internal/domain/core"
@@ -40,7 +41,16 @@ type Dependencies struct {
 	// WatchInterval is how often the system proxy is checked for
 	// contention while Kumo holds it.
 	WatchInterval time.Duration
-	Now           func() time.Time
+	// TUN checks and grants the core's permission to create a TUN interface.
+	TUN TUNAccess
+	Now func() time.Time
+}
+
+// TUNAccess reads and grants the permission a core binary needs for TUN.
+type TUNAccess struct {
+	Permission func(corePath string) TUNPermission
+	// Grant asks the system for the permission, usually with a password prompt.
+	Grant func(ctx context.Context, corePath string) error
 }
 
 // DefaultDependencies wires the real adapters under p.
@@ -57,6 +67,7 @@ func DefaultDependencies(p paths.Paths, owner core.Owner) Dependencies {
 		Owner:         owner,
 		ReadyTimeout:  15 * time.Second,
 		WatchInterval: 3 * time.Second,
+		TUN:           TUNAccess{Permission: tunPermission, Grant: grantTUN},
 		Now:           time.Now,
 	}
 }
@@ -94,6 +105,12 @@ func New(deps Dependencies) *Kumo {
 	}
 	if deps.WatchInterval == 0 {
 		deps.WatchInterval = 3 * time.Second
+	}
+	if deps.TUN.Permission == nil {
+		deps.TUN.Permission = tunPermission
+	}
+	if deps.TUN.Grant == nil {
+		deps.TUN.Grant = grantTUN
 	}
 	k := &Kumo{deps: deps, Events: NewBus()}
 	k.SystemProxy = &SystemProxyService{deps: deps, events: k.Events, pac: &pac.Server{}}
