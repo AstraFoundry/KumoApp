@@ -139,12 +139,12 @@ function StatusFooter() {
       {running && (
         <span className="flex gap-3 tabular-nums">
           <span className="flex items-center gap-0.5">
-            <ArrowUpIcon aria-label={t.trafficUpload()} className="size-3" />
-            {formatSpeed(last?.up ?? 0)}
-          </span>
-          <span className="flex items-center gap-0.5">
             <ArrowDownIcon aria-label={t.trafficDownload()} className="size-3" />
             {formatSpeed(last?.down ?? 0)}
+          </span>
+          <span className="flex items-center gap-0.5">
+            <ArrowUpIcon aria-label={t.trafficUpload()} className="size-3" />
+            {formatSpeed(last?.up ?? 0)}
           </span>
         </span>
       )}
