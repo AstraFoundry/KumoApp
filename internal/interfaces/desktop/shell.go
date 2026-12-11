@@ -217,9 +217,7 @@ func (s *Shell) applyPreferences(p preferences.Preferences) {
 		mygo.App.SetLocale(language)
 	}
 	if status, err := s.k.Lifecycle.Status(); err == nil && s.tray != nil {
-		s.tray.mu.Lock()
-		s.tray.last = ""
-		s.tray.mu.Unlock()
+		s.tray.reset()
 		s.tray.Update(status)
 	}
 }

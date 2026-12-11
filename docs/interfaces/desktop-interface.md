@@ -11,9 +11,13 @@
   keeps its own controls, so page headers never reserve room for them. It opens
   at `/setup` until setup completes. Closing it keeps Kumo in the menu bar
   unless *Quit when the window closes* is on.
-- **Tray**: a template cloud icon (filled while the core runs) with status,
-  start/stop, outbound mode, system proxy, TUN, proxy groups, Open and Quit.
-  *Hide menu bar icon* applies at the next launch.
+- **Tray**: a template cloud icon (filled while the core runs, outlined in
+  every other state) with status, start/stop, outbound mode, system proxy,
+  TUN, proxy groups, Open and Quit. Icon and menu are tracked separately:
+  a failed icon apply retries on the next update, serialized updates can't
+  leave a fresh menu with the previous state's icon, and saving
+  preferences reapplies both. *Hide menu bar icon* applies at the next
+  launch.
 - **Quit path**: every quit (menu, tray, Cmd+Q, SIGINT/SIGTERM) goes through
   `OnBeforeQuit`, which holds the quit, broadcasts `quitting`, releases the
   system proxy Kumo set, stops the core it started and then lets the app
