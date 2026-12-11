@@ -28,6 +28,12 @@ type Tray struct {
 
 	mu   sync.Mutex
 	last string
+	// iconRunning and iconSet record the image last successfully applied,
+	// separately from the menu key: a rebuilt menu must never leave a
+	// stale icon behind, and a failed SetIcon must retry on the next
+	// update instead of being deduped away.
+	iconRunning bool
+	iconSet     bool
 }
 
 // NewTray creates the tray item. It needs the app to be ready.
@@ -45,21 +51,22 @@ func NewTray(k *application.Kumo, open func(route string)) *Tray {
 	return t
 }
 
-// Update rebuilds the menu for a status.
+// Update rebuilds the menu for a status and reapplies the icon when the
+// running state changed. Updates are serialized: publishers race (the
+// monitor tick against a tray click), and interleaved updates could
+// otherwise leave the menu fresh with the previous state's icon.
 func (t *Tray) Update(s application.Status) {
 	if t.tray == nil {
 		return
 	}
+	running := s.State == core.StateRunning
 	key := statusKey(s)
 	t.mu.Lock()
-	if key == t.last {
-		t.mu.Unlock()
+	defer t.mu.Unlock()
+	if key == t.last && t.iconSet && t.iconRunning == running {
 		return
 	}
 	t.last = key
-	t.mu.Unlock()
-
-	running := s.State == core.StateRunning
 	headline := locales.TrayStopped()
 	switch {
 	case running:
@@ -102,12 +109,36 @@ func (t *Tray) Update(s application.Status) {
 		mygo.Separator(),
 		{Label: locales.TrayQuit(), Accelerator: "CmdOrCtrl+Q", Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 	})
-	icon := trayOff
-	if running {
-		icon = trayOn
+	if err := t.tray.SetIcon(trayIcon(s.State), true); err != nil {
+		log.Println("tray icon:", err)
+		// Not marked applied: the next update retries instead of
+		// deduping on the menu key alone.
+		t.iconSet = false
+	} else {
+		t.iconRunning = running
+		t.iconSet = true
 	}
-	t.tray.SetIcon(icon, true)
 	t.tray.SetMenu(menu)
+}
+
+// reset forgets what the tray last applied, so the next Update reapplies
+// both the menu and the icon. Saving preferences calls it: the menu bar
+// (or a menu-bar manager mirroring the item) may have cached the old one.
+func (t *Tray) reset() {
+	t.mu.Lock()
+	t.last = ""
+	t.iconSet = false
+	t.mu.Unlock()
+}
+
+// trayIcon is the menu-bar image for a run state: the filled cloud while
+// Mihomo runs, the outlined cloud in every other state (starting,
+// stopping, failed or stopped).
+func trayIcon(state core.RunState) []byte {
+	if state == core.StateRunning {
+		return trayOn
+	}
+	return trayOff
 }
 
 func statusKey(s application.Status) string {
